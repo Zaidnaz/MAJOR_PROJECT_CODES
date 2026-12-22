@@ -73,9 +73,11 @@ export function localAnswer(question) {
 }
 
 export function localPlan(task) {
-  const dest = [/\b(?:zone a|concrete)\b/i, /\b(?:zone b|rebar)\b/i].map((r) =>
-    r.test(task),
-  );
+  const dest = [
+    /\b(?:zone a|concrete)\b/i,
+    /\b(?:zone b|rebar)\b/i,
+    /\b(?:zone c|upstairs|upper(?: floor| level| deck)?|second (?:floor|level)|floor (?:2|two)|(?:the|up) stairs)\b/i,
+  ].map((r) => r.test(task));
   const cargo = [
     /\b(?:tools?|toolbox|toolkits?)\b/i,
     /\b(?:bricks?|masonry)\b/i,
@@ -87,7 +89,7 @@ export function localPlan(task) {
     !/\b(?:not|no|don['’]?t|stop|cancel|without|except|never)\b/i.test(task)
   )
     return {
-      dest: dest[0] ? "A" : "B",
+      dest: ["A", "B", "C"][dest.indexOf(true)],
       payload: cargo.indexOf(true),
       local: true,
     };

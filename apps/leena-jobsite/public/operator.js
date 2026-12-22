@@ -4,12 +4,13 @@ import {
   stations,
   solids,
   radius,
-  limit,
+  boundary,
   nearest,
   dist,
   cargo,
   plan,
 } from "./world.js";
+import { stairs } from "./stairs.js";
 import { downloadCsv } from "./csv.js";
 import { listen } from "./record.js";
 const $ = (id) => document.getElementById(id),
@@ -32,6 +33,9 @@ let precision = false,
   route = [],
   elapsed = 0,
   pending = 0;
+const degrees = (angle) => (angle * 180) / Math.PI;
+const formattedAngle = (angle) =>
+  Math.abs(degrees(angle)) < 0.05 ? "0.0°" : degrees(angle).toFixed(1) + "°";
 function draw() {
   if (active && !document.hidden && !frame)
     frame = requestAnimationFrame(render);
@@ -98,10 +102,39 @@ function update() {
   set("velocity", s.v.toFixed(2) + " m/s");
   set("distance", s.distance.toFixed(1) + " m");
   set("deck", transfer ? s.phase : s.loaded ? cargo[s.payload] : "Empty");
+  set("pitchReadout", formattedAngle(s.imuPitch));
+  set("angleReadout", formattedAngle(s.deckPitch));
+  set("targetReadout", "Target " + formattedAngle(s.targetAngle));
+  $("pitchNeedle").style.transform = `rotate(${-degrees(s.pitch)}deg)`;
+  $("deckNeedle").style.transform = `rotate(${-degrees(s.deckPitch)}deg)`;
+  set("hydraulicReadout", "Hydraulics " + Math.round(s.actuator * 100) + "%");
+  set(
+    "levelStatus",
+    off
+      ? "Latched stop"
+      : s.warning ||
+          (!s.levelling
+            ? "Auto-level off"
+            : s.actuatorMoving
+              ? "Correcting"
+              : "Holding level"),
+  );
+  set(
+    "floorReadout",
+    { lower: "Floor 1", stairs: "On stairs", upper: "Floor 2" }[s.floor],
+  );
+  set("coordinates", `${s.x.toFixed(1)}, ${s.z.toFixed(1)} m`);
+  set("payloadMass", s.loaded ? s.payloadMass + " kg" : "");
+  $("stairMode").setAttribute("aria-pressed", s.stairMode);
+  $("autoLevel").setAttribute("aria-pressed", s.levelling);
+  $("stairMode").disabled = $("autoLevel").disabled = auto || off;
   set("stateLine", s.message);
   $("stateLine").classList.toggle(
     "alerted",
-    off || !!s.contact || (paused && s.message.includes("Clearance")),
+    off ||
+      !!s.contact ||
+      Boolean(s.warning) ||
+      (paused && /stop|blocked/i.test(s.message)),
   );
   $("overlay").hidden = !off && !paused && !transfer && !s.contact;
   set("overlay", s.message);
@@ -123,7 +156,11 @@ function update() {
         ? "Pause"
         : paused
           ? "Resume"
-          : "Start delivery",
+          : s.floor === "upper" && !s.loaded
+            ? "Return to store"
+            : s.dest === "C"
+              ? "Start stair delivery"
+              : "Start delivery",
   );
   $("take").disabled = manual || off || transfer;
   $("simReset").disabled = off;
@@ -134,7 +171,18 @@ function update() {
   const bearing = $("bearing");
   bearing.hidden = !manual || remaining <= 0.85;
   if (!bearing.hidden) {
-    const heading = Math.atan2(s.x - target[0], s.z - target[1]);
+    const approach =
+      dock === "C" && s.x < stairs.lowerGate - 0.2
+        ? [stairs.lowerGate, stairs.z]
+        : dock !== "C" && s.x > stairs.lowerGate + 0.2
+          ? [
+              s.x > stairs.upperGate + 0.2
+                ? stairs.upperGate
+                : stairs.lowerGate,
+              stairs.z,
+            ]
+          : target;
+    const heading = Math.atan2(s.x - approach[0], s.z - approach[1]);
     bearing.firstElementChild.style.transform =
       "rotate(" + (s.yaw - heading) + "rad)";
     const label =
@@ -169,13 +217,40 @@ function update() {
 }
 function minimap() {
   const ctx = $("mini").getContext("2d");
-  ctx.clearRect(0, 0, 320, 252);
+  ctx.clearRect(0, 0, 320, 184);
   ctx.save();
-  ctx.translate(160, 126);
-  ctx.scale(13, 13);
+  ctx.translate(106, 92);
+  ctx.scale(9.6, 9.6);
+  ctx.fillStyle = "#635d4e";
+  ctx.fillRect(
+    stairs.base,
+    stairs.z - stairs.width / 2,
+    stairs.top - stairs.base,
+    stairs.width,
+  );
+  ctx.fillStyle = "#655347";
+  ctx.fillRect(
+    stairs.top,
+    stairs.z - stairs.deckWidth / 2,
+    stairs.deckEnd - stairs.top,
+    stairs.deckWidth,
+  );
+  ctx.strokeStyle = "#c6a07e";
+  ctx.lineWidth = 0.07;
+  ctx.beginPath();
+  for (let i = 0; i < stairs.steps; i++) {
+    const x = stairs.base + i * stairs.run;
+    ctx.moveTo(x, stairs.z - stairs.width / 2);
+    ctx.lineTo(x, stairs.z + stairs.width / 2);
+  }
+  ctx.stroke();
   ctx.strokeStyle = "#aaa99c";
   ctx.lineWidth = 0.08;
-  ctx.strokeRect(-limit[0], -limit[1], 2 * limit[0], 2 * limit[1]);
+  ctx.beginPath();
+  ctx.moveTo(...boundary[0]);
+  for (const p of boundary.slice(1)) ctx.lineTo(...p);
+  ctx.closePath();
+  ctx.stroke();
   ctx.fillStyle = "#888b80";
   for (const [x, z, w, h] of solids) ctx.fillRect(x - w / 2, z - h / 2, w, h);
   ctx.fillStyle = "white";
@@ -183,7 +258,11 @@ function minimap() {
   ctx.textAlign = "center";
   for (const [name, [x, z]] of Object.entries(stations))
     ctx.fillText(name === "store" ? "S" : name, x, z - 1.25);
-  const goal = s.loaded ? s.dest : "store";
+  const goal =
+    s.loaded ||
+    (s.mode === "manual" && s.floor === "upper" && s.delivered === "C")
+      ? s.dest
+      : "store";
   ctx.strokeStyle = "#ffa564";
   ctx.lineWidth = 0.14;
   ctx.beginPath();
@@ -248,7 +327,11 @@ function render() {
   const moving =
     s.mode === "auto" ||
     sim.drive[1] !== 0 ||
-    (!s.contact && sim.drive[0] !== 0);
+    (!s.contact && sim.drive[0] !== 0) ||
+    (s.mode !== "stopped" &&
+      (s.actuatorMoving ||
+        Math.abs(s.pitch - s.imuPitch) > 0.0002 ||
+        (!s.levelling && Math.abs(s.deckAngle) > 0.0002)));
   if (time - lastUpdate >= 50 || !moving) {
     update();
     lastUpdate = time;
@@ -266,7 +349,7 @@ function useMap() {
   scene = null;
   root.querySelector(".feed").classList.add("flat");
   $("mini").width = 960;
-  $("mini").height = 756;
+  $("mini").height = 552;
   $("mini").getContext("2d").scale(3, 3);
   $("badge").textContent = "2D SIMULATION";
   $("cameras").hidden = true;
@@ -375,6 +458,8 @@ window.addEventListener("keyup", keyboard);
 $("estop").onclick = () => command("stop");
 $("take").onclick = () => command("manual");
 $("handle").onclick = () => command("handle");
+$("stairMode").onclick = () => command("stairs");
+$("autoLevel").onclick = () => command("level");
 $("simReset").onclick = () => {
   clearKeys();
   route = [];
@@ -385,9 +470,12 @@ $("simReset").onclick = () => {
 };
 $("dispatch").onclick = () =>
   command(
-    { stopped: "release", paused: "resume", auto: "pause", manual: "auto" }[
-      s.mode
-    ],
+    {
+      stopped: "release",
+      paused: "resume",
+      auto: "pause",
+      manual: s.floor === "upper" && !s.loaded ? "return" : "auto",
+    }[s.mode],
   );
 dest.onchange = load.onchange = () => command("select");
 $("savePath").onclick = () => {
@@ -463,19 +551,25 @@ $("planForm").onsubmit = async (e) => {
   $("propose").disabled = true;
   try {
     const description = task.value;
-    const r = await fetch("/api/plan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task: description }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(17000)]),
-    }).catch(() => null);
+    const direct = localPlan(description);
+    const r = direct
+      ? null
+      : await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task: description }),
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(17000),
+          ]),
+        }).catch(() => null);
     if (controller.signal.aborted) return;
     if (r?.status === 422) throw Error();
-    const result = r?.ok ? await r.json() : localPlan(description);
+    const result = r?.ok ? await r.json() : direct;
     if (controller.signal.aborted) return;
     if (
       !result ||
-      !["A", "B"].includes(result.dest) ||
+      !["A", "B", "C"].includes(result.dest) ||
       ![0, 1, 2].includes(result.payload)
     )
       throw Error();
@@ -484,8 +578,8 @@ $("planForm").onsubmit = async (e) => {
     const legs = [
       [[s.x, s.z], stations.store],
       [stations.store, target],
-      [target, stations.store],
     ];
+    if (result.dest !== "C") legs.push([target, stations.store]);
     let distance = 0;
     for (const [start, end] of legs) {
       const path = plan(start, end);
@@ -503,14 +597,17 @@ $("planForm").onsubmit = async (e) => {
       cargo[result.payload] +
       "\nLoad at store → Zone " +
       result.dest +
-      " → Offload → Return to store\nPlanned distance: " +
+      (result.dest === "C"
+        ? " (via stairs) → Offload upstairs"
+        : " → Offload → Return to store") +
+      "\nPlanned distance: " +
       distance.toFixed(1) +
       " m (simulation)\nCheck the plan before starting.";
     approve.hidden = false;
   } catch {
     if (!controller.signal.aborted)
       preview.textContent =
-        "Could not match a single delivery. Specify tools, pipes or bricks and Zone A or B.";
+        "Could not match a single delivery. Specify tools, pipes or bricks and Zone A, B or C.";
   } finally {
     if (!controller.signal.aborted) $("propose").disabled = false;
   }

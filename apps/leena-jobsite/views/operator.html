@@ -5,6 +5,7 @@
         <span id="connection">Starting…</span>
         <div id="cameras">
           <button data-view="follow" aria-pressed="true">Follow</button
+          ><button data-view="stairs" aria-pressed="false">Stairs</button
           ><button data-view="front">Onboard</button
           ><button data-view="over">Site</button>
         </div>
@@ -22,7 +23,7 @@
         <canvas
           id="mini"
           width="320"
-          height="252"
+          height="184"
           aria-label="Site map with robot and planned route"
         ></canvas>
         <span id="badge">3D SIMULATION</span>
@@ -42,6 +43,27 @@
         <div><span>Speed</span><b id="velocity">—</b></div>
         <div><span>Travel</span><b id="distance">—</b></div>
         <div><span>Deck</span><b id="deck">—</b></div>
+      </div>
+      <div class="grade-panel" aria-label="Stair and levelling telemetry">
+        <div class="angle-indicator" aria-hidden="true">
+          <i id="pitchNeedle"></i><i id="deckNeedle"></i>
+        </div>
+        <div>
+          <span>Chassis <b id="pitchReadout">0°</b></span>
+          <span>Deck <b id="angleReadout">0°</b></span>
+          <small
+            id="targetReadout"
+            title="Deck angle relative to the chassis"
+          ></small>
+        </div>
+        <div>
+          <span id="hydraulicReadout">Hydraulics</span>
+          <small id="levelStatus"></small>
+        </div>
+        <div>
+          <b id="floorReadout">Floor 1</b>
+          <small id="coordinates"></small>
+        </div>
       </div>
     </div>
     <div class="panel">
@@ -67,12 +89,18 @@
           >Drop-off<select id="destination">
             <option value="A">A · Concrete</option>
             <option value="B">B · Rebar</option>
+            <option value="C" selected>C · Upper floor</option>
           </select></label
         >
       </div>
       <div class="mission">
         <button class="action primary" id="dispatch">Start delivery</button
         ><button id="take">Take control</button>
+      </div>
+      <div class="stair-controls">
+        <button id="stairMode" aria-pressed="true">Stair mode</button>
+        <button id="autoLevel" aria-pressed="true">Auto-level</button>
+        <span id="payloadMass" title="Loaded payload weight"></span>
       </div>
       <div class="pilot">
         <div>
@@ -122,10 +150,7 @@
     </div>
   </div>
   <div class="opnote">
-    <span
-      >Simulated site · No hardware connected. Drag to orbit. Space triggers an
-      emergency stop.</span
-    ><button id="savePath" class="textlink">
+    <button id="savePath" class="textlink">
       <svg class="icon" aria-hidden="true">
         <use href="/icons.svg#arrow-down" />
       </svg>
@@ -151,7 +176,7 @@
     </div>
     <p>
       Describe a delivery. Choose tools, bricks or pipes for the concrete crew
-      (A) or the rebar crew (B).
+      (A), rebar crew (B) or upper floor (C).
     </p>
     <form id="planForm">
       <textarea

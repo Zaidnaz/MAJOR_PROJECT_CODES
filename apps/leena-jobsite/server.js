@@ -1,6 +1,9 @@
 import express from "express";
 import { existsSync } from "node:fs";
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (process.env.LEENA_LOCAL_ONLY === "1") {
+  process.env.GEMINI_API_KEY = "";
+  process.env.ELEVENLABS_API_KEY = "";
+} else if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const { handle } = await import("./api.js");
 const { PORT = "3000" } = process.env;
 const app = express();
@@ -44,6 +47,11 @@ app.use(
 );
 app.use(express.static("public", { index: "index.html" }));
 app.use((err, req, res, next) => res.sendStatus(err.status || 500));
-app.listen(Number(PORT), "127.0.0.1", () =>
-  console.log("LEENA ready at http://localhost:" + PORT),
-);
+app.listen(Number(PORT), "127.0.0.1", (error) => {
+  if (error) {
+    console.error(`LEENA could not listen on port ${PORT} (${error.code})`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log("LEENA ready at http://localhost:" + PORT);
+});

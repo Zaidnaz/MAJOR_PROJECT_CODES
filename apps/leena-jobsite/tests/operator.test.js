@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Simulation } from "../simulation.js";
 import { safe, plan, stations, nearest } from "../public/world.js";
+import { stairs } from "../public/stairs.js";
 import { parseRoute } from "../public/routes.js";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -134,4 +135,82 @@ test("Precision caps speed and steering and releases immediately", () => {
   hold(sim, 0, 0, 1);
   assert.equal(sim.s.v, 0);
   assert.equal(sim.s.w, 0);
+});
+
+test("Zone C climbs under load, levels the deck, unloads and reverses down on command", () => {
+  const sim = new Simulation();
+  sim.command({ type: "auto", payload: 1, dest: "C" });
+  let maxPitch = 0,
+    maxDeckPitch = 0,
+    minStroke = 1,
+    maxStroke = 0;
+  for (let i = 0; i < 4800 && sim.s.mode === "auto"; i++) {
+    sim.step(1 / 120);
+    const { x, z, pitch, deckPitch, actuator } = sim.s;
+    assert.ok(safe(x, z));
+    maxPitch = Math.max(maxPitch, pitch);
+    maxDeckPitch = Math.max(maxDeckPitch, Math.abs(deckPitch));
+    minStroke = Math.min(minStroke, actuator);
+    maxStroke = Math.max(maxStroke, actuator);
+    if (pitch > 0.2) assert.equal(sim.s.loaded, true);
+  }
+  assert.ok(maxPitch > 0.35);
+  assert.ok(maxDeckPitch < 0.085);
+  assert.ok(maxStroke - minStroke > 0.2 && maxStroke <= 1);
+  assert.deepEqual([sim.s.x, sim.s.z], stations.C);
+  assert.equal(sim.s.y, stairs.height);
+  assert.equal(sim.s.delivered, "C");
+  assert.equal(sim.s.loaded, false);
+  assert.equal(sim.s.mode, "manual");
+
+  sim.command({ type: "return" });
+  let backedDown = false;
+  for (let i = 0; i < 4800 && sim.s.mode === "auto"; i++) {
+    sim.step(1 / 120);
+    assert.ok(safe(sim.s.x, sim.s.z));
+    backedDown ||= sim.s.floor === "stairs" && sim.s.v < 0 && sim.s.pitch > 0.2;
+  }
+  assert.ok(backedDown);
+  assert.deepEqual([sim.s.x, sim.s.z], stations.store);
+  assert.equal(sim.s.floor, "lower");
+});
+
+test("Manual stair entry requires enabled and aligned tracks", () => {
+  const sim = new Simulation();
+  Object.assign(sim.s, {
+    x: stairs.entry - 0.09,
+    z: stairs.z,
+    yaw: -Math.PI / 3,
+  });
+  hold(sim, 1, 0, 25);
+  assert.match(sim.s.message, /Align tracks/);
+  assert.ok(sim.s.x <= stairs.entry);
+
+  sim.s.yaw = -Math.PI / 2;
+  sim.command({ type: "stairs" });
+  hold(sim, 1, 0, 25);
+  assert.match(sim.s.message, /Enable Stair mode/);
+  assert.ok(sim.s.x <= stairs.entry);
+
+  sim.command({ type: "stairs" });
+  hold(sim, 1, 0, 100);
+  assert.equal(sim.s.floor, "stairs");
+  assert.ok(sim.s.y > 0);
+});
+
+test("The cargo tilt guard pauses the climb and levelling allows an explicit resume", () => {
+  const sim = new Simulation();
+  sim.command({ type: "level" });
+  sim.command({ type: "auto", payload: 1, dest: "C" });
+  for (let i = 0; i < 2400 && sim.s.mode === "auto"; i++) sim.step(1 / 120);
+  assert.equal(sim.s.mode, "paused");
+  assert.match(sim.s.message, /Cargo deck tilt limit/);
+  const stoppedX = sim.s.x;
+  sim.command({ type: "level" });
+  steps(sim, 18);
+  assert.equal(sim.s.x, stoppedX);
+  assert.equal(sim.s.warning, "");
+  sim.command({ type: "resume" });
+  for (let i = 0; i < 2400 && sim.s.mode === "auto"; i++) sim.step(1 / 120);
+  assert.equal(sim.s.delivered, "C");
 });

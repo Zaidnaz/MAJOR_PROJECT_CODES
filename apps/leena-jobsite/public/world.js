@@ -1,8 +1,30 @@
 ﻿// Geometry is in virtual metres. The swept track envelope allows in-place turns.
-export const stations = { store: [0, 6], A: [-6, -5], B: [6, -5] };
+import { stairs, stairLane, trackEnvelopeRadius } from "./stairs.js";
+
+export const stations = {
+  store: [0, 6],
+  A: [-6, -5],
+  B: [6, -5],
+  C: [19.1, stairs.z],
+};
 export const cargo = ["Tool cases", "Brick pallet", "Pipe bundle"];
-export const radius = 1.11;
+export const radius = trackEnvelopeRadius;
 export const limit = [10, 8];
+const deck = stairs.deckWidth / 2 - radius;
+export const boundary = [
+  [-10, -8],
+  [stairs.entry, -8],
+  [stairs.entry, stairs.z - stairLane],
+  [stairs.upperGate, stairs.z - stairLane],
+  [stairs.upperGate, stairs.z - deck],
+  [stairs.deckDriveEnd, stairs.z - deck],
+  [stairs.deckDriveEnd, stairs.z + deck],
+  [stairs.upperGate, stairs.z + deck],
+  [stairs.upperGate, stairs.z + stairLane],
+  [stairs.entry, stairs.z + stairLane],
+  [stairs.entry, 8],
+  [-10, 8],
+];
 export const obstacles = [
   [0, -0.4, 3.28, 2.42, "blocks"],
   [-6, 2.9, 3.19, 1.7, "pipes"],
@@ -38,13 +60,28 @@ const rects = solids.map(([x, z, w, h, name]) => ({
   name,
 }));
 export function nearest(x, z) {
-  const side = limit[0] - Math.abs(x) < limit[1] - Math.abs(z);
-  let contact = {
-    x: side ? Math.sign(x) * (limit[0] + radius) : x,
-    z: side ? z : Math.sign(z) * (limit[1] + radius),
-    gap: Math.min(limit[0] - Math.abs(x), limit[1] - Math.abs(z)),
-    name: "site boundary",
-  };
+  let contact = { gap: Infinity };
+  for (let i = 0; i < boundary.length; i++) {
+    const [a, b] = boundary[i],
+      [c, d] = boundary[(i + 1) % boundary.length];
+    const u = clamp(x, Math.min(a, c), Math.max(a, c));
+    const v = clamp(z, Math.min(b, d), Math.max(b, d));
+    const gap = Math.hypot(x - u, z - v);
+    if (gap < contact.gap)
+      contact = {
+        x: u,
+        z: v,
+        gap,
+        name: x >= 9.7 ? "stair rails / slab edge" : "site boundary",
+      };
+  }
+  const inside =
+    x >= -limit[0] &&
+    (x <= stairs.entry
+      ? Math.abs(z) <= limit[1]
+      : x <= stairs.deckDriveEnd &&
+        Math.abs(z - stairs.z) <= (x < stairs.upperGate ? stairLane : deck));
+  if (!inside) contact.gap = -contact.gap;
   for (const r of rects) {
     const u = clamp(x, r.l, r.r),
       v = clamp(z, r.t, r.b);
@@ -115,7 +152,7 @@ const corners = rects
       ),
     ),
   )
-  .filter((p) => safe(...p));
+  .filter(([x, z]) => x <= stairs.entry && safe(x, z));
 // Cache static visibility edges. Only start/end connections change on takeover.
 let graph;
 function edges() {
@@ -133,7 +170,7 @@ function edges() {
   });
   return graph;
 }
-export function plan(start, end) {
+function planGround(start, end) {
   if (!safe(...start) || !safe(...end)) return [];
   if (clear(start, end)) return [end];
   const list = edges(),
@@ -163,4 +200,22 @@ export function plan(start, end) {
   const path = [end];
   for (let i = last; i !== undefined; i = prev[i]) path.unshift(corners[i]);
   return path;
+}
+
+export function plan(start, end) {
+  if (!safe(...start) || !safe(...end)) return [];
+  const lower = [stairs.lowerGate, stairs.z],
+    upper = [stairs.upperGate, stairs.z];
+  const entered = start[0] > stairs.entry;
+  if (!entered && end[0] <= stairs.entry) return planGround(start, end);
+  if (start[0] >= upper[0] && end[0] >= upper[0]) return [end];
+  if (end[0] >= upper[0]) {
+    const approach = entered ? [] : planGround(start, lower);
+    if (!entered && !approach.length) return [];
+    return [...approach, [upper[0], entered ? start[1] : upper[1]], end];
+  }
+  const exit = planGround(lower, end);
+  if (!exit.length) return [];
+  if (start[0] >= upper[0]) return [upper, lower, ...exit];
+  return [[lower[0], start[1]], lower, ...exit];
 }

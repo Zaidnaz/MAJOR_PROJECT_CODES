@@ -178,6 +178,77 @@
 #deck {
   text-transform: capitalize;
 }
+.grade-panel {
+  display: grid;
+  grid-template-columns: 42px 1.35fr 1.2fr 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px 11px;
+  border-top: 1px solid #ffffff25;
+  background: #20211e;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.grade-panel span {
+  display: inline-block;
+  margin-right: 4px;
+}
+.grade-panel small {
+  display: block;
+  font-size: 11px;
+  color: #c3c5be;
+}
+#pitchReadout {
+  color: #ffac6b;
+}
+#angleReadout {
+  color: #9fe4a7;
+}
+.angle-indicator {
+  position: relative;
+  height: 32px;
+  background: linear-gradient(#ffffff3d, #ffffff3d) center / 100% 1px no-repeat;
+}
+.angle-indicator i {
+  position: absolute;
+  inset: calc(50% - 1px) 1px auto;
+  height: 2px;
+  background: #ffac6b;
+  border-radius: 2px;
+}
+#deckNeedle {
+  inset-inline: 9px;
+  background: #9fe4a7;
+}
+.stair-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stair-controls button {
+  border: 1px solid #babbb4;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.stair-controls button[aria-pressed="true"] {
+  background: #fff4e8;
+  color: #963700;
+  border-color: #cf9d7a;
+}
+.stair-controls button::after {
+  content: " off";
+  font-weight: 500;
+}
+.stair-controls button[aria-pressed="true"]::after {
+  content: " on";
+}
+#payloadMass {
+  margin-left: auto;
+  font-size: 12px;
+}
 .panel {
   background: #eeede8;
   border: 1px solid #d9d8cf;
@@ -357,6 +428,7 @@
   font-size: 14px;
 }
 .opnote {
+  justify-content: flex-end;
   font-size: 13px;
   color: #54564f;
   margin-top: 14px;
@@ -479,6 +551,15 @@ body:has(.expanded) {
   .telemetry b {
     font-size: 11px;
   }
+  .grade-panel {
+    grid-template-columns: 26px 1.2fr 1.2fr 0.92fr;
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .grade-panel small {
+    font-size: 10px;
+  }
   .opnote {
     display: block;
   }
@@ -513,7 +594,7 @@ body:has(.expanded) {
     gap: 10px;
   }
   .expanded .feed {
-    height: clamp(150px, calc(100svh - 565px), 50svh);
+    height: clamp(150px, calc(100svh - 610px), 50svh);
   }
   .expanded .opgrid {
     min-height: auto;
@@ -547,7 +628,7 @@ body:has(.expanded) {
     z-index: 2;
   }
   #operator:not(.expanded) .feed {
-    height: clamp(158px, min(55vw, 100svh - 565px), 380px);
+    height: clamp(158px, min(55vw, 100svh - 610px), 380px);
   }
 }
 @media (max-width: 375px) {
