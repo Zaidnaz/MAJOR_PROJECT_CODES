@@ -30,6 +30,10 @@ const pages = [
   ["research", "Research", "Test results.", "Experimental evidence"],
   ["team", "Team", "Project team.", "2026–2027"],
 ];
+const navigationPages = [
+  ...pages,
+  ["gallery", "Gallery", "The project, in pictures.", "Photos & video"],
+];
 function title(heading, label, key) {
   return (
     '<div class="leadrow"><div><div class="kicker"><i></i>' +
@@ -41,7 +45,9 @@ function title(heading, label, key) {
       ? '<a class="textlink" href="/engineering/">How the guards work ' +
         icon("arrow-up-right") +
         "</a>"
-      : source(
+      : key === "gallery"
+        ? '<a class="textlink" href="/prototypes/">Explore the designs ' + icon("arrow-up-right") + "</a>"
+        : source(
           { prototypes: 18, engineering: 25, research: 41, team: 1 }[key],
           "Project report",
         )) +
@@ -130,6 +136,7 @@ const guardList = guards
   )
   .join("");
 const bodies = {
+  gallery: view("media-gallery"),
   "": view("overview") + guide,
   prototypes: view("prototypes") + view("assembly") + view("gallery"),
   workspace: view("workspace")
@@ -151,10 +158,10 @@ const bodies = {
       .join(""),
   ),
 };
-for (const [index, [key, label, heading, kicker]] of pages.entries()) {
+for (const [index, [key, label, heading, kicker]] of navigationPages.entries()) {
   const nav = view("navigation").replace(
     "{{links}}",
-    pages
+    navigationPages
       .map(
         ([slug, text]) =>
           '<li class="nav-item"><a class="nav-link' +
@@ -167,7 +174,7 @@ for (const [index, [key, label, heading, kicker]] of pages.entries()) {
       )
       .join(""),
   );
-  const [next, nextLabel] = pages[(index + 1) % pages.length];
+  const [next, nextLabel] = key === "gallery" ? pages[0] : pages[(index + 1) % pages.length];
   const onward =
     '<a class="onward" href="/' +
     (next ? next + "/" : "") +
@@ -196,6 +203,7 @@ for (const [index, [key, label, heading, kicker]] of pages.entries()) {
 <link rel="preload" href="/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/agency.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/pages.css">
 <link rel="stylesheet" href="/operator.css">
+${key === "gallery" ? '<link rel="stylesheet" href="/media-gallery.css"><script type="module" src="/media-gallery.js"></script>' : ""}
 ${!key ? '<script type="module" src="/overview.js"></script>' : key === "prototypes" ? '<script type="module" src="/gallery.js"></script>' : ""}
 <script defer src="/bootstrap.js"></script><script defer src="/agency.js"></script><script type="module" src="/main.js"></script>
 </head><body id="page-top" class="${key ? "sub " + key : "home"}">

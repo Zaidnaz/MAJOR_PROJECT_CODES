@@ -14,7 +14,7 @@ const config: NextConfig = {
       beforeFiles: [
         { source: "/", destination: "/jobsite/index.html" },
         {
-          source: "/:page(prototypes|workspace|engineering|research|team)",
+          source: "/:page(prototypes|workspace|engineering|research|team|gallery)",
           destination: "/jobsite/:page/index.html",
         },
         { source: "/console", destination: "/" },

@@ -1,0 +1,220 @@
+<section
+  class="media-gallery"
+  aria-label="Project photos and video"
+  data-media-gallery
+>
+  <div class="media-intro">
+    <p>
+      From the first build to the showcase floor. Photos, design work, and a
+      prototype video from the team.
+    </p>
+    <span class="media-count">5 photos <i aria-hidden="true"></i> 1 video</span>
+  </div>
+
+  <section class="media-film" aria-labelledby="media-film-title">
+    <div class="media-film-player">
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="/gallery-prototype-front.jpeg"
+        aria-label="Prototype demonstration video"
+      >
+        <source src="/gallery-prototype.mp4" type="video/mp4" />
+        Your browser cannot play this video.
+        <a href="/gallery-prototype.mp4">Open the prototype video</a>.
+      </video>
+    </div>
+    <div class="media-film-copy">
+      <span class="media-eyebrow">01 / IN MOTION</span>
+      <h2 id="media-film-title">Meet the prototype.</h2>
+      <p>
+        A moment from the build, captured on video. Press play to take a closer
+        look.
+      </p>
+      <a
+        class="textlink"
+        href="/gallery-prototype.mp4"
+        target="_blank"
+        rel="noopener"
+        >Open video
+        <svg class="icon" aria-hidden="true">
+          <use href="/icons.svg#arrow-up-right" /></svg
+      ></a>
+    </div>
+  </section>
+
+  <div class="media-section-heading">
+    <div>
+      <span class="media-eyebrow">02 / THE PHOTO JOURNAL</span>
+      <h2>The build. The people. The moments.</h2>
+    </div>
+    <p>Select a photo to see the full image.</p>
+  </div>
+  <div class="media-photo-grid">
+    <figure class="media-photo">
+      <a
+        href="/gallery-prototype-front.jpeg"
+        data-gallery-photo
+        data-title="The prototype"
+        aria-label="View The prototype"
+      >
+        <img
+          src="/gallery-prototype-front.jpeg"
+          width="960"
+          height="1280"
+          alt="Front view of the tracked robot prototype with its sensor head and transparent chassis"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="media-expand" aria-hidden="true"
+          ><svg class="icon"><use href="/icons.svg#scan" /></svg
+        ></span>
+      </a>
+      <figcaption>
+        <span class="media-eyebrow">PHOTO 01 · HARDWARE</span>
+        <h3>The prototype</h3>
+        <p>A closer look at the assembled robot.</p>
+      </figcaption>
+    </figure>
+    <figure class="media-photo">
+      <a
+        href="/gallery-tracked-platform.jpeg"
+        data-gallery-photo
+        data-title="From the drawing board"
+        aria-label="View From the drawing board"
+      >
+        <img
+          src="/gallery-tracked-platform.jpeg"
+          width="1091"
+          height="737"
+          alt="CAD perspective of the tracked platform, showing its suspension and upper deck"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="media-expand" aria-hidden="true"
+          ><svg class="icon"><use href="/icons.svg#scan" /></svg
+        ></span>
+      </a>
+      <figcaption>
+        <span class="media-eyebrow">PHOTO 02 · DESIGN</span>
+        <h3>From the drawing board</h3>
+        <p>The tracked platform in CAD.</p>
+      </figcaption>
+    </figure>
+    <figure class="media-photo">
+      <a
+        href="/gallery-project-showcase.jpeg"
+        data-gallery-photo
+        data-title="On the showcase floor"
+        aria-label="View On the showcase floor"
+      >
+        <img
+          src="/gallery-project-showcase.jpeg"
+          width="1280"
+          height="960"
+          alt="The robot being presented to visitors at a project showcase"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="media-expand" aria-hidden="true"
+          ><svg class="icon"><use href="/icons.svg#scan" /></svg
+        ></span>
+      </a>
+      <figcaption>
+        <span class="media-eyebrow">PHOTO 03 · SHOWCASE</span>
+        <h3>On the showcase floor</h3>
+        <p>Sharing the project and the prototype.</p>
+      </figcaption>
+    </figure>
+    <figure class="media-photo">
+      <a
+        href="/gallery-presentation.jpeg"
+        data-gallery-photo
+        data-title="A moment together"
+        aria-label="View A moment together"
+      >
+        <img
+          src="/gallery-presentation.jpeg"
+          width="960"
+          height="1280"
+          alt="Group photograph on a presentation stage with the tracked robot in front"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="media-expand" aria-hidden="true"
+          ><svg class="icon"><use href="/icons.svg#scan" /></svg
+        ></span>
+      </a>
+      <figcaption>
+        <span class="media-eyebrow">PHOTO 04 · PRESENTATION</span>
+        <h3>A moment together</h3>
+        <p>The people behind the project, on stage.</p>
+      </figcaption>
+    </figure>
+    <figure class="media-photo">
+      <a
+        href="/gallery-team-showcase.jpeg"
+        data-gallery-photo
+        data-title="Beyond the workbench"
+        aria-label="View Beyond the workbench"
+      >
+        <img
+          src="/gallery-team-showcase.jpeg"
+          width="1280"
+          height="960"
+          alt="A group gathered around the robot at the exhibition venue"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="media-expand" aria-hidden="true"
+          ><svg class="icon"><use href="/icons.svg#scan" /></svg
+        ></span>
+      </a>
+      <figcaption>
+        <span class="media-eyebrow">PHOTO 05 · PEOPLE</span>
+        <h3>Beyond the workbench</h3>
+        <p>A shared moment from the exhibition.</p>
+      </figcaption>
+    </figure>
+  </div>
+
+  <dialog class="media-lightbox" aria-labelledby="media-lightbox-title">
+    <div class="media-lightbox-content">
+      <header>
+        <h2 id="media-lightbox-title"></h2>
+        <button
+          type="button"
+          class="media-viewer-button"
+          data-gallery-close
+          aria-label="Close photo viewer"
+        >
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#x" /></svg>
+        </button>
+      </header>
+      <img class="media-lightbox-image" alt="" />
+      <footer>
+        <button
+          type="button"
+          class="media-viewer-button"
+          data-gallery-previous
+          aria-label="Previous photo"
+        >
+          <svg class="icon" aria-hidden="true">
+            <use href="/icons.svg#arrow-left" />
+          </svg></button
+        ><span data-gallery-position role="status" aria-live="polite"></span
+        ><button
+          type="button"
+          class="media-viewer-button"
+          data-gallery-next
+          aria-label="Next photo"
+        >
+          <svg class="icon" aria-hidden="true">
+            <use href="/icons.svg#arrow-right" />
+          </svg>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+</section>
